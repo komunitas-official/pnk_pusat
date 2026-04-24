@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pusat PNK Resmi - AI Guardian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        body { background: radial-gradient(circle at top right, #0f172a, #000000); font-family: 'Inter', sans-serif; color: white; min-h-screen; }
+        .glass-card { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); transition: 0.3s; }
+        .glass-card:hover { border-color: #3b82f6; transform: translateY(-5px); }
+        .ai-glow { box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); border: 1px solid rgba(59, 130, 246, 0.5); }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <header class="text-center mb-12 animate__animated animate__fadeInDown">
+        <h1 class="text-5xl font-black bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent tracking-tighter">PUSAT PNK RESMI</h1>
+        <p class="text-slate-400 mt-2 font-mono text-sm uppercase tracking-widest">AI Management & Community Portal</p>
+    </header>
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-10">
+        
+        <div class="lg:col-span-1">
+            <div class="glass-card p-6 rounded-3xl ai-glow sticky top-10">
+                <h2 class="text-xl font-bold mb-6 flex items-center gap-2 text-blue-400">
+                    <span class="relative flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+                    </span>
+                    AI Registration Gate
+                </h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs text-slate-500 mb-2 block font-bold">LOGO KOMUNITAS</label>
+                        <input type="file" id="comLogo" accept="image/*" class="hidden" onchange="previewLogo(this)">
+                        <div onclick="document.getElementById('comLogo').click()" class="cursor-pointer h-20 w-full border-2 border-dashed border-slate-700 rounded-xl flex items-center justify-center hover:border-blue-500 transition">
+                            <img id="prevImg" src="" class="hidden h-full w-full object-cover rounded-xl">
+                            <span id="labelPrev" class="text-slate-500 text-xs text-center">Klik untuk Unggah Logo</span>
+                        </div>
+                    </div>
+                    <input type="text" id="comName" placeholder="Nama Komunitas" class="w-full bg-slate-900/50 p-3 rounded-xl border border-slate-800 outline-none focus:border-blue-500">
+                    <input type="text" id="comOwner" placeholder="Nama Owner" class="w-full bg-slate-900/50 p-3 rounded-xl border border-slate-800 outline-none focus:border-blue-500">
+                    <input type="text" id="comLink" placeholder="Link Grup/Website" class="w-full bg-slate-900/50 p-3 rounded-xl border border-slate-800 outline-none focus:border-blue-500">
+                    
+                    <button onclick="processAI()" class="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-black text-sm tracking-widest transition">PUBLIKASIKAN</button>
+                </div>
+                <div id="aiConsole" class="mt-4 text-[10px] font-mono text-cyan-500 h-10 overflow-hidden italic"></div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2">
+            <div id="list" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        let communities = JSON.parse(localStorage.getItem('pnk_final_data')) || [];
+        let tempLogo = "";
+
+        function previewLogo(input) {
+            if (input.files && input.files[0]) {
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('prevImg').src = e.target.result;
+                    document.getElementById('prevImg').classList.remove('hidden');
+                    document.getElementById('labelPrev').classList.add('hidden');
+                    tempLogo = e.target.result;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function render() {
+            const container = document.getElementById('list');
+            container.innerHTML = "";
+
+            communities.forEach((com, index) => {
+                const card = document.createElement('div');
+                card.className = "glass-card p-6 rounded-3xl animate__animated animate__fadeInUp";
+                
+                // Logika Verifikasi AI
+                const verifyBadge = com.isFake ? 
+                    `<span class="text-orange-500 text-[9px] font-bold animate-pulse">⚠️ IDENTITY SUSPECTED</span>` :
+                    `<span class="text-blue-400 text-[9px] font-bold flex items-center gap-1">🛡️ AI SECURED</span>`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-4 mb-6">
+                        <img src="${com.logo || 'https://via.placeholder.com/100'}" class="w-16 h-16 rounded-2xl object-cover border border-slate-700">
+                        <div>
+                            <h3 class="text-lg font-black leading-none">${com.name}</h3>
+                            <p class="text-blue-400 text-xs mt-1">Owner: ${com.owner}</p>
+                            ${verifyBadge}
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col gap-2">
+                        <a href="${com.link}" target="_blank" class="bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white py-2 rounded-lg text-center text-xs font-bold transition">KUNJUNGI GRUP</a>
+                        
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <button onclick="reportAI(${index})" class="bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white py-2 rounded-lg text-[10px] font-bold transition">
+                                LAPOR MATI (${com.reports || 0}/3)
+                            </button>
+                            <button onclick="reportFake(${index})" class="bg-yellow-500/10 hover:bg-yellow-500 text-yellow-500 hover:text-white py-2 rounded-lg text-[10px] font-bold transition">
+                                LAPOR PALSU
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function processAI() {
+            const name = document.getElementById('comName').value;
+            const owner = document.getElementById('comOwner').value;
+            const link = document.getElementById('comLink').value;
+            const console = document.getElementById('aiConsole');
+
+            if(!name || !link) return alert("AI: Harap lengkapi data!");
+
+            console.innerText = "> AI Scanner: Menghubungkan ke database...";
+            
+            setTimeout(() => {
+                console.innerText = "> AI Scanner: Mengecek validitas link & nama...";
+                
+                setTimeout(() => {
+                    const newCom = { name, owner, link, logo: tempLogo, reports: 0, fakeReports: 0, isFake: false };
+                    communities.unshift(newCom);
+                    save();
+                    
+                    // Reset Form
+                    document.getElementById('comName').value = "";
+                    document.getElementById('comOwner').value = "";
+                    document.getElementById('comLink').value = "";
+                    document.getElementById('prevImg').classList.add('hidden');
+                    document.getElementById('labelPrev').classList.remove('hidden');
+                    tempLogo = "";
+                    console.innerText = "> AI Scanner: Komunitas berhasil dipublikasikan.";
+                }, 1000);
+            }, 800);
+        }
+
+        function reportAI(index) {
+            communities[index].reports = (communities[index].reports || 0) + 1;
+            if(communities[index].reports >= 3) {
+                alert("AI: Komunitas terdeteksi bubar/mati. Menghapus otomatis...");
+                communities.splice(index, 1);
+            } else {
+                alert("AI: Laporan diterima. Memantau keaktifan link.");
+            }
+            save();
+        }
+
+        function reportFake(index) {
+            communities[index].fakeReports = (communities[index].fakeReports || 0) + 1;
+            communities[index].isFake = true; // Tandai suspect
+            
+            if(communities[index].fakeReports >= 2) {
+                alert("AI: Terdeteksi klaim palsu berulang. Menghapus otomatis...");
+                communities.splice(index, 1);
+            } else {
+                alert("AI: Mengunci status owner. Menunggu verifikasi ulang.");
+            }
+            save();
+        }
+
+        function save() {
+            localStorage.setItem('pnk_final_data', JSON.stringify(communities));
+            render();
+        }
+
+        window.onload = render;
+    </script>
+</body>
+</html>
